@@ -97,52 +97,7 @@ Dynamics derivatives are ≈80% of a whole-body MPC tick (Molnar et&nbsp;al.'s B
 <br>
 <br>
 
-## 2. Second-Order DDP via the modRNEA contraction (2026)
-
-
-<div style="display:flex">
-     <div style="flex:1;padding-right:5px;">
-         <img src="/assets/img/soddp_panda.gif" style="height:7cm;" class="center">
-             <figcaption> SO-DDP solving a reach on the 7-DoF Franka Panda (rendered in PyBullet) </figcaption>
-    </div>
-     <div style="flex:1;padding-left:5px;">
-        <img src="/assets/img/soddp_conv.png" style="height:7cm;" class="center">
-           <figcaption> Local convergence: SO-DDP is super-linear / quadratic, while first-order FDDP is linear (a straight line on the semilog axis) </figcaption>
-     </div>
-</div>
-
-<br>
-
-<div style="display:inline-block;vertical-align: middle;">
-
-<b>The problem.</b> Trajectory optimization is posed as a discrete optimal control problem (OCP): over a horizon of T steps, pick the joint torques that minimize a sum of running costs plus a terminal cost, subject to the robot's nonlinear forward dynamics. For a reaching task the running cost regularizes the state and the controls, while the terminal cost drives the end-effector to a target. Differential Dynamic Programming (DDP) solves this by alternating a backward Riccati-like sweep, which builds a local feedback policy, with a forward rollout.
-<br><br>
-<b>First vs. second order.</b> The backward sweep needs the value-function Hessian, which contains the second derivative of the dynamics, F<sub>xx</sub>, contracted with the value gradient. The standard solvers (iLQR / FDDP) <i>drop</i> this term &mdash; the Gauss&ndash;Newton approximation &mdash; so they are first-order and converge linearly. Keeping it gives full second-order DDP, which converges <i>quadratically</i> near the optimum; but forming F<sub>xx</sub> is an O(n&sup3;) third-order tensor at every knot, long considered too expensive.
-<br><br>
-<b>The modRNEA contraction.</b> DDP only needs the Hessian <i>contracted with the value gradient</i> (a costate), not the full tensor. The modified-RNEA second-order algorithm computes this costate-contracted directional derivative in O(n&sup2;), with no 3D tensor. I ported it onto Pinocchio 3.2 (finite-difference verified to ~1e-6) and built a second-order solver (SolverSODDP) in Crocoddyl that injects the contracted Hessian blocks directly into the backward pass.
-<br><br>
-<b>Quasi-Newton amortization.</b> Even at O(n&sup2;), recomputing the second-order term every iteration costs roughly twice a first-order iteration. The quasi-Newton scheme (Singh et al., Humanoids 2023) recomputes it only every <i>p</i> iterations (here p = 5) and reuses the cached blocks in between, cutting the per-iteration overhead to about +25% while preserving the convergence benefit.
-<br><br>
-<b>Results.</b> Benchmarked on a 7-DoF iiwa reach (the same solver runs on the Franka Panda shown above). SO-DDP reaches the <i>same</i> optimum as FDDP but converges quadratically: to a 1e-12 stopping tolerance, FDDP needs 57 iterations while SO-DDP needs 22 (full) or 25 (quasi-Newton), running 1.6&ndash;1.85&times; faster in wall-clock &mdash; with the advantage widening as the problem is solved more tightly. The second-order benefit is largest on ill-conditioned problems, where the Gauss&ndash;Newton model is poorest.
- <br>
-   <br>
-  Skills used: C++, Pinocchio, Crocoddyl, Differential Dynamic Programming, Spatial Vector Algebra
-</div>
-
-<div style="display:flex">
-     <div style="flex:1;">
-        <img src="/assets/img/soddp_iters_runtime.png" style="height:6.5cm;" class="center">
-           <figcaption> Iterations and wall-clock vs. stopping tolerance (7-DoF iiwa): SO-DDP and its quasi-Newton variant both beat first-order FDDP, and the gap widens at tighter tolerances </figcaption>
-     </div>
-</div>
-
- [Code](https://github.com/shubhamsingh91/pinocchio)
-
-<br>
-<br>
-
-
-## 3. Operational Space Control for a 7-DOF Franka Panda Arm (2026)
+## 2. Operational Space Control for a 7-DOF Franka Panda Arm (2026)
 
 
 <div style="display:flex">
@@ -167,7 +122,7 @@ A from-scratch implementation of Khatib's Operational Space Control (OSC) formul
 <br>
 <br>
 
-## 4. Multi-Shooting DDP optimization for a for a 7-DoF Quadruped using Quasi-Newton (2020-2023)
+## 3. Multi-Shooting DDP optimization for a for a 7-DoF Quadruped using Quasi-Newton (2020-2023)
 
 
 <div style="display:flex">
@@ -197,7 +152,7 @@ convergence compared to the full DDP method.
 <br>
 <br>
 
-## 5. Analytical Partial Derivatives of Rigid Body Systems (2020-2023)
+## 4. Analytical Partial Derivatives of Rigid Body Systems (2020-2023)
 
 
 <div style="display:flex">
@@ -225,7 +180,7 @@ convergence compared to the full DDP method.
 <br>
 <br>
 
-## 6. Differential Dynamic Programming for Rigid Body Systems (2018-2023)
+## 5. Differential Dynamic Programming for Rigid Body Systems (2018-2023)
 
 
 <div style="display:flex">
@@ -256,7 +211,7 @@ convergence compared to the full DDP method.
 <br>
 <br>
 
-## 7. TOWR for Urban Environments (Jan-May 2021)
+## 6. TOWR for Urban Environments (Jan-May 2021)
 
 
 <div style="display:flex">
@@ -280,7 +235,7 @@ This project is aimed at simulating the behavior of quadrupeds to move in urban 
 <br>
 <br>
 
-## 8. Trust Region Method Based on Cholesky Decomposition (Aug-Dec 2019)
+## 7. Trust Region Method Based on Cholesky Decomposition (Aug-Dec 2019)
 
 
 Second-order optimization methods often use the Levenberg-Marquardt method to decide the step length. To improve the step length selection criteria, in this project, a trust region method based on Cholesky Decomposition used for second-order optimization algorithms is implemented. In the end, suggestions on the method are mentioned to use it for high degree-of-freedom systems like legged robots. This method is key in accelerating the use of the full second-order method for optimization-based robotics.
@@ -293,7 +248,7 @@ Second-order optimization methods often use the Levenberg-Marquardt method to de
 <br>
 <br>
 
-## 9. Methods of Orbit Determination (Jan-May 2018)
+## 8. Methods of Orbit Determination (Jan-May 2018)
 
 
 The problem of determining the future state of a satellite based on a set of observations is formulated and analyzed. Under the effect of various forces, the orbit of the satellite is estimated for 6 days using an Extended Kalman Filter formulation and is propagated for another day to report the state information in the ECI coordinate frame at the ∆V1 epoch. A high fidelity gravity model (20x20 non-spherical model) along with lunar, solar perturbations, solar radiation pressure, etc. are included for propagating the orbit and develop the analytical expressions required in the estimation process.
@@ -307,7 +262,7 @@ The problem of determining the future state of a satellite based on a set of obs
 
 
 
-## 10. Collaborative Air Autonomy- System of Systems (Aug-Dec 2015)
+## 9. Collaborative Air Autonomy- System of Systems (Aug-Dec 2015)
 
 <div style="display:flex">
      <div style="flex:1;padding-right:5px;">
